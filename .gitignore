@@ -1,0 +1,28 @@
+# CLion / JetBrains
+.idea/
+
+# CMake build directories
+cmake-build-*/
+build/
+
+# CMake generated files
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+Makefile
+
+# Compiled files
+*.o
+*.so
+*.a
+*.out
+
+# Executables
+OpenRush
+
+# Debug
+*.log
+
+# OS junk
+.DS_Store
+Thumbs.db
