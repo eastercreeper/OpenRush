@@ -344,8 +344,8 @@ bool Renderer::initializeOpenGL()
 
 
     if (
-        glewResult !=
-        GLEW_OK
+        glewResult != GLEW_OK &&
+        glewResult != GLEW_ERROR_NO_GLX_DISPLAY
     )
     {
         std::cerr
