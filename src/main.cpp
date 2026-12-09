@@ -378,8 +378,8 @@ int main()
             const bool rightHeld =
                 keyboard[SDL_SCANCODE_D] &&
                 gameplay.holdActive(chart, false, songTime);
-            audio.setGameSoundLooping(GameSoundEffect::Left, leftHeld);
-            audio.setGameSoundLooping(GameSoundEffect::Right, rightHeld);
+            audio.setGameSoundLooping(GameSoundEffect::LeftSlide, leftHeld);
+            audio.setGameSoundLooping(GameSoundEffect::RightSlide, rightHeld);
 
             if (!results)
             {

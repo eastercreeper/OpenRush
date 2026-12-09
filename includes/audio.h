@@ -14,8 +14,11 @@ enum class GameSoundEffect
     Right,
     Jump,
     Down,
-    Slide
+    Slide,
+    LeftSlide,
+    RightSlide
 };
+
 
 class AudioPlayer
 {
@@ -47,7 +50,7 @@ private:
     bool loaded = false;
     std::vector<ma_sound*> hitSounds;
     std::size_t nextHitSound = 0;
-    std::array<std::vector<ma_sound*>, 5> gameSounds;
-    std::array<std::size_t, 5> nextGameSound{};
+    std::array<std::vector<ma_sound*>, 7> gameSounds;
+    std::array<std::size_t, 7> nextGameSound{};
     float sfxVolume{0.4f};
 };

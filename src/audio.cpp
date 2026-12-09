@@ -86,13 +86,15 @@ bool AudioPlayer::loadGameSounds(const std::string& directory)
         return false;
 
     constexpr const char* names[] = {
-        "left.wav", "right.wav", "jump.wav", "down.wav", "slide.wav"
+        "left.wav", "right.wav", "jump.wav", "down.wav", "slide.wav",
+        "left_slide.wav", "right_slide.wav"
     };
     bool loadedAny = false;
+    constexpr int voicesPerGameSound = 3;
     for (std::size_t i = 0; i < gameSounds.size(); ++i)
     {
         const auto path = std::filesystem::path(directory) / names[i];
-        for (int voice = 0; voice < 6; ++voice)
+        for (int voice = 0; voice < voicesPerGameSound; ++voice)
         {
             auto* effect = new ma_sound;
             const ma_result result = ma_sound_init_from_file(
