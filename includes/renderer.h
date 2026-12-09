@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "chart.h"
+#include "gameplay.h"
 
 
 class Renderer
@@ -18,6 +19,13 @@ public:
     void drawChart(
         const Chart& chart,
         double songTime
+    );
+
+    void drawHud(
+        const GameplayStats& stats,
+        Judgment judgment,
+        double judgmentAge,
+        bool results
     );
 
     void endFrame();

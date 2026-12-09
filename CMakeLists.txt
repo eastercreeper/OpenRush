@@ -16,6 +16,7 @@ add_executable(OpenRush
         src/main.cpp
         src/song.cpp
         src/chart.cpp
+        src/gameplay.cpp
         src/renderer.cpp
         src/audio.cpp
         src/song_manager.cpp

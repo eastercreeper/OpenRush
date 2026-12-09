@@ -11,6 +11,8 @@
 #include <iostream>
 #include <map>
 #include <vector>
+#include <array>
+#include <string_view>
 
 
 namespace
@@ -1688,6 +1690,9 @@ void Renderer::drawChart(
         chart.roadBlocks
     )
     {
+        if (block.judged)
+            continue;
+
         const double timeUntil =
             block.timeSeconds -
             songTime;
@@ -1781,6 +1786,9 @@ void Renderer::drawChart(
         chart.sphereNotes
     )
     {
+        if (note.judged)
+            continue;
+
         const double timeUntil =
             note.timeSeconds -
             songTime;
@@ -1904,6 +1912,140 @@ void Renderer::drawChart(
     // =========================================================
 
     drawSpawnWall();
+}
+
+namespace
+{
+std::array<std::string_view, 7> glyph(char c)
+{
+    switch (c)
+    {
+        case 'A': return {"01110","10001","10001","11111","10001","10001","10001"};
+        case 'B': return {"11110","10001","10001","11110","10001","10001","11110"};
+        case 'C': return {"01111","10000","10000","10000","10000","10000","01111"};
+        case 'D': return {"11110","10001","10001","10001","10001","10001","11110"};
+        case 'E': return {"11111","10000","10000","11110","10000","10000","11111"};
+        case 'F': return {"11111","10000","10000","11110","10000","10000","10000"};
+        case 'G': return {"01111","10000","10000","10111","10001","10001","01111"};
+        case 'J': return {"00111","00010","00010","00010","10010","10010","01100"};
+        case 'L': return {"10000","10000","10000","10000","10000","10000","11111"};
+        case 'M': return {"10001","11011","10101","10101","10001","10001","10001"};
+        case 'N': return {"10001","11001","10101","10011","10001","10001","10001"};
+        case 'O': return {"01110","10001","10001","10001","10001","10001","01110"};
+        case 'P': return {"11110","10001","10001","11110","10000","10000","10000"};
+        case 'R': return {"11110","10001","10001","11110","10100","10010","10001"};
+        case 'S': return {"01111","10000","10000","01110","00001","00001","11110"};
+        case 'T': return {"11111","00100","00100","00100","00100","00100","00100"};
+        case 'U': return {"10001","10001","10001","10001","10001","10001","01110"};
+        case 'V': return {"10001","10001","10001","10001","10001","01010","00100"};
+        case 'X': return {"10001","10001","01010","00100","01010","10001","10001"};
+        case 'Y': return {"10001","10001","01010","00100","00100","00100","00100"};
+        case '0': return {"01110","10001","10011","10101","11001","10001","01110"};
+        case '1': return {"00100","01100","00100","00100","00100","00100","01110"};
+        case '2': return {"01110","10001","00001","00010","00100","01000","11111"};
+        case '3': return {"11110","00001","00001","01110","00001","00001","11110"};
+        case '4': return {"00010","00110","01010","10010","11111","00010","00010"};
+        case '5': return {"11111","10000","10000","11110","00001","00001","11110"};
+        case '6': return {"01110","10000","10000","11110","10001","10001","01110"};
+        case '7': return {"11111","00001","00010","00100","01000","01000","01000"};
+        case '8': return {"01110","10001","10001","01110","10001","10001","01110"};
+        case '9': return {"01110","10001","10001","01111","00001","00001","01110"};
+        case ':': return {"00000","00100","00100","00000","00100","00100","00000"};
+        case '%': return {"11001","11010","00010","00100","01000","01011","10011"};
+        case '.': return {"00000","00000","00000","00000","00000","00110","00110"};
+        case '-': return {"00000","00000","00000","11111","00000","00000","00000"};
+        case ' ': return {"00000","00000","00000","00000","00000","00000","00000"};
+        default: return {"11111","10001","00100","00100","00100","00000","00100"};
+    }
+}
+}
+
+void Renderer::drawHud(
+    const GameplayStats& stats,
+    Judgment judgment,
+    double judgmentAge,
+    bool results
+)
+{
+    glDisable(GL_DEPTH_TEST);
+    const glm::mat4 hud = glm::ortho(
+        0.0f, static_cast<float>(width),
+        static_cast<float>(height), 0.0f);
+    glUniformMatrix4fv(
+        glGetUniformLocation(shaderProgram, "uMVP"), 1, GL_FALSE,
+        glm::value_ptr(hud));
+
+    auto quad = [this](float x, float y, float w, float h,
+                       float r, float g, float b, float a)
+    {
+        const float vertices[] = {
+            x,y,0,r,g,b,a, x+w,y,0,r,g,b,a, x+w,y+h,0,r,g,b,a,
+            x,y,0,r,g,b,a, x+w,y+h,0,r,g,b,a, x,y+h,0,r,g,b,a
+        };
+        glBindVertexArray(vao);
+        glBindBuffer(GL_ARRAY_BUFFER, vbo);
+        glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_DYNAMIC_DRAW);
+        glDrawArrays(GL_TRIANGLES, 0, 6);
+    };
+
+    auto text = [&](std::string_view value, float x, float y, float scale,
+                    float r, float g, float b, float alpha)
+    {
+        for (char c : value)
+        {
+            const auto rows = glyph(c);
+            for (int row = 0; row < 7; ++row)
+                for (int col = 0; col < 5; ++col)
+                    if (rows[row][col] == '1')
+                        quad(x + col * scale, y + row * scale,
+                             scale, scale, r, g, b, alpha);
+            x += 6.0f * scale;
+        }
+    };
+
+    const float panelAlpha = results ? 0.92f : 0.72f;
+    quad(18, 18, results ? 460.0f : 270.0f, results ? 610.0f : 270.0f,
+         0.02f, 0.025f, 0.06f, panelAlpha);
+
+    const auto number = [](int value) { return std::to_string(value); };
+    if (results)
+    {
+        text("RESULTS", 55, 55, 6, 0.3f, 0.85f, 1.0f, 1.0f);
+        text("SCORE " + number(stats.score), 55, 120, 4, 1, 1, 1, 1);
+        text("ACCURACY " + number(static_cast<int>(stats.accuracy())) + "%", 55, 165, 4, 1, 1, 1, 1);
+        text("MAX COMBO " + number(stats.maxCombo), 55, 210, 4, 1, 0.85f, 0.25f, 1);
+        text("HIT " + number(stats.marvelous + stats.perfect + stats.great + stats.good), 55, 245, 4, 1, 1, 1, 1);
+        text("MARVELOUS " + number(stats.marvelous), 55, 275, 4, 1, 0.35f, 0.8f, 1);
+        text("PERFECT " + number(stats.perfect), 55, 315, 4, 0.3f, 0.8f, 1, 1);
+        text("GREAT " + number(stats.great), 55, 355, 4, 0.4f, 1, 0.45f, 1);
+        text("GOOD " + number(stats.good), 55, 395, 4, 1, 0.8f, 0.25f, 1);
+        text("MISS " + number(stats.misses), 55, 435, 4, 1, 0.25f, 0.3f, 1);
+        text("ESCAPE TO EXIT", 55, 535, 4, 0.7f, 0.7f, 0.8f, 1);
+    }
+    else
+    {
+        text("COMBO " + number(stats.combo), 35, 35, 5, 1, 0.82f, 0.2f, 1);
+        text("MAX " + number(stats.maxCombo), 35, 72, 3, 0.7f, 0.75f, 0.9f, 1);
+        text("SCORE " + number(stats.score), 35, 100, 3, 0.9f, 0.9f, 1, 1);
+        text("ACC " + number(static_cast<int>(stats.accuracy())) + "%", 35, 128, 3, 0.9f, 0.9f, 1, 1);
+        text("MARV " + number(stats.marvelous), 35, 164, 3, 1, 0.35f, 0.8f, 1);
+        text("PERF " + number(stats.perfect), 35, 188, 3, 0.3f, 0.8f, 1, 1);
+        text("GREAT " + number(stats.great), 35, 212, 3, 0.4f, 1, 0.45f, 1);
+        text("GOOD " + number(stats.good), 35, 236, 3, 1, 0.8f, 0.25f, 1);
+        text("MISS " + number(stats.misses), 145, 164, 3, 1, 0.25f, 0.3f, 1);
+        if (judgment != Judgment::None && judgmentAge < 0.9)
+        {
+            float r = 1, g = 1, b = 1;
+            if (judgment == Judgment::Marvelous) { r=1; g=.3f; b=.8f; }
+            else if (judgment == Judgment::Perfect) { r=.3f; g=.8f; b=1; }
+            else if (judgment == Judgment::Great) { r=.4f; g=1; b=.45f; }
+            else if (judgment == Judgment::Good) { r=1; g=.8f; b=.25f; }
+            else if (judgment == Judgment::Miss) { r=1; g=.25f; b=.3f; }
+            const float alpha = static_cast<float>(std::max(0.0, 1.0 - judgmentAge));
+            text(GameplayManager::name(judgment), 420, 560, 7, r, g, b, alpha);
+        }
+    }
+    glEnable(GL_DEPTH_TEST);
 }
 
 

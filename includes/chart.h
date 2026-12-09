@@ -14,6 +14,7 @@ struct SphereNote
     float y{};
 
     int type{};
+    bool judged{false};
 };
 
 struct LineNode
@@ -43,6 +44,7 @@ struct RoadBlockNode
     float y{};
 
     int type{};
+    bool judged{false};
 };
 
 struct Chart

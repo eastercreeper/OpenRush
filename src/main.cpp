@@ -6,6 +6,7 @@
 
 #include "audio.h"
 #include "chart.h"
+#include "gameplay.h"
 #include "renderer.h"
 #include "song.h"
 #include "song_manager.h"
@@ -237,6 +238,11 @@ int main()
             return 1;
         }
 
+        audio.loadHitSounds("assets/sounds/hits");
+        if (!audio.loadGameSounds("assets/sfx"))
+            std::cerr << "Gameplay SFX not loaded; using judgment sounds where available.\n";
+        GameplayManager gameplay;
+        gameplay.reset(chart);
 
         audio.play();
 
@@ -247,7 +253,17 @@ int main()
 
         bool running =
             true;
-
+        bool results = false;
+        auto registerGameplayInput = [&](GameplayInput input,
+                                         GameSoundEffect soundEffect)
+        {
+            const Judgment judgment =
+                gameplay.press(chart, input, audio.getTimeSeconds());
+            if (judgment == Judgment::None)
+                return;
+            if (!audio.playGameSound(soundEffect))
+                audio.playHitSound(static_cast<int>(judgment));
+        };
 
         while (running)
         {
@@ -275,6 +291,9 @@ int main()
                     SDL_EVENT_KEY_DOWN
                 )
                 {
+                    if (event.key.repeat)
+                        continue;
+
                     if (
                         event.key.key ==
                         SDLK_ESCAPE
@@ -323,13 +342,60 @@ int main()
                                 .getApproachRate()
                             << '\n';
                     }
+
+                    if (!results && event.key.key == SDLK_A)
+                        registerGameplayInput(
+                            GameplayInput::Left, GameSoundEffect::Left);
+                    else if (!results && event.key.key == SDLK_D)
+                    {
+                        registerGameplayInput(
+                            GameplayInput::Right, GameSoundEffect::Right);
+                        if (gameplay.rightAngleSlideAt(
+                                chart, audio.getTimeSeconds()))
+                            audio.playGameSound(GameSoundEffect::Slide);
+                    }
+                    else if (!results &&
+                             (event.key.key == SDLK_DOWN ||
+                              event.key.key == SDLK_S))
+                        registerGameplayInput(
+                            GameplayInput::Down, GameSoundEffect::Down);
+                    else if (!results && event.key.key == SDLK_SPACE)
+                        registerGameplayInput(
+                            GameplayInput::Jump, GameSoundEffect::Jump);
+
+                    if (results && event.key.key == SDLK_RETURN)
+                        running = false;
                 }
             }
-
 
             const double songTime =
                 audio.getTimeSeconds();
 
+            const bool* keyboard = SDL_GetKeyboardState(nullptr);
+            const bool leftHeld =
+                keyboard[SDL_SCANCODE_A] &&
+                gameplay.holdActive(chart, true, songTime);
+            const bool rightHeld =
+                keyboard[SDL_SCANCODE_D] &&
+                gameplay.holdActive(chart, false, songTime);
+            audio.setGameSoundLooping(GameSoundEffect::Left, leftHeld);
+            audio.setGameSoundLooping(GameSoundEffect::Right, rightHeld);
+
+            if (!results)
+            {
+                const int missesBefore = gameplay.stats().misses;
+                gameplay.updateMisses(chart, songTime);
+                if (gameplay.stats().misses > missesBefore)
+                    audio.playHitSound(static_cast<int>(Judgment::Miss));
+                if (!audio.isPlaying() && songTime > 0.25)
+                {
+                    const int finalMissesBefore = gameplay.stats().misses;
+                    gameplay.updateMisses(chart, songTime + 1.0);
+                    if (gameplay.stats().misses > finalMissesBefore)
+                        audio.playHitSound(static_cast<int>(Judgment::Miss));
+                    results = true;
+                }
+            }
 
             renderer.beginFrame();
 
@@ -339,6 +405,12 @@ int main()
                 songTime
             );
 
+            renderer.drawHud(
+                gameplay.stats(),
+                gameplay.lastJudgment(),
+                songTime - gameplay.lastJudgmentTime(),
+                results
+            );
 
             renderer.endFrame();
 
