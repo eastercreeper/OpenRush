@@ -84,6 +84,8 @@ namespace
     constexpr float SPECIAL_DEPTH =
         0.22f;
 
+    constexpr float JUMP_DEPTH =
+        0.58f;
 
     // =========================================================
     // OBJECT HEIGHTS
@@ -166,10 +168,10 @@ namespace
 
 
     constexpr float JUMP_R =
-        40.0f / 255.0f;
+        70.0f / 255.0f;
 
     constexpr float JUMP_G =
-        200.0f / 255.0f;
+        235.0f / 255.0f;
 
     constexpr float JUMP_B =
         1.0f;
@@ -1739,13 +1741,30 @@ void Renderer::drawChart(
                 PLAYFIELD_WIDTH -
                 0.12f,
 
-                SPECIAL_DEPTH,
+                JUMP_DEPTH,
 
                 SPECIAL_Y,
 
                 JUMP_R,
                 JUMP_G,
                 JUMP_B,
+                1.0f
+            );
+
+            drawRectangle(
+                0.0f,
+                z,
+
+                PLAYFIELD_WIDTH -
+                0.45f,
+
+                0.10f,
+
+                SPECIAL_Y + 0.006f,
+
+                0.72f,
+                0.95f,
+                1.0f,
                 1.0f
             );
         }

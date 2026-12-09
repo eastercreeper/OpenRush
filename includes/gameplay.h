@@ -47,6 +47,7 @@ struct GameplayConfig
     double perfectWindowSeconds{0.050};
     double greatWindowSeconds{0.100};
     double goodWindowSeconds{0.150};
+    double autoplayLeadSeconds{0.015};
     std::array<double, 6> weights{{0.0, 1.0, 0.98, 0.80, 0.50, 0.0}};
 };
 
@@ -76,6 +77,7 @@ public:
     Judgment press(Chart& chart, GameplayInput input, double songTime);
     void updateMisses(Chart& chart, double songTime);
     std::vector<AutoplayHit> processAutoplay(Chart& chart, double songTime);
+    double autoplayLeadSeconds() const;
     bool holdActive(const Chart& chart, bool left, double songTime) const;
     std::vector<ChartSlideEvent> slideSoundEvents(const Chart& chart) const;
 

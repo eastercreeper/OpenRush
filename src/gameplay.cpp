@@ -178,7 +178,8 @@ std::vector<AutoplayHit> GameplayManager::processAutoplay(
     std::vector<AutoplayHit> hits;
     for (const auto& [targetTime, input] : dueNotes)
     {
-        if (targetTime - config.inputOffsetSeconds > songTime)
+        if (targetTime - config.inputOffsetSeconds >
+            songTime + config.autoplayLeadSeconds)
             break;
         const Judgment judgment =
             press(chart, input, targetTime - config.inputOffsetSeconds);
@@ -186,6 +187,11 @@ std::vector<AutoplayHit> GameplayManager::processAutoplay(
             hits.push_back({input, judgment, targetTime});
     }
     return hits;
+}
+
+double GameplayManager::autoplayLeadSeconds() const
+{
+    return config.autoplayLeadSeconds;
 }
 
 bool GameplayManager::holdActive(

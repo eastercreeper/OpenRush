@@ -449,7 +449,8 @@ int main()
                         const ChartSlideEvent& slideEvent =
                             chartSlideEvents[i];
                         if (chartSlideEventsPlayed[i] ||
-                            slideEvent.timeSeconds > songTime)
+                            slideEvent.timeSeconds >
+                                songTime + gameplay.autoplayLeadSeconds())
                             continue;
 
                         chartSlideEventsPlayed[i] = true;

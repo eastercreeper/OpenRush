@@ -7,6 +7,18 @@
 #include <filesystem>
 #include <algorithm>
 
+namespace
+{
+float gameSoundVolume(std::size_t index, float baseVolume)
+{
+    constexpr std::size_t JUMP_SOUND = 2;
+    constexpr std::size_t DOWN_SOUND = 3;
+    if (index == JUMP_SOUND || index == DOWN_SOUND)
+        return std::min(baseVolume * 2.0f, 1.0f);
+    return baseVolume;
+}
+}
+
 AudioPlayer::AudioPlayer() = default;
 
 AudioPlayer::~AudioPlayer()
@@ -104,7 +116,7 @@ bool AudioPlayer::loadGameSounds(const std::string& directory)
                 delete effect;
                 break;
             }
-            ma_sound_set_volume(effect, sfxVolume);
+            ma_sound_set_volume(effect, gameSoundVolume(i, sfxVolume));
             gameSounds[i].push_back(effect);
             loadedAny = true;
         }
@@ -284,12 +296,14 @@ void AudioPlayer::setSfxVolume(float volume)
         if (effect)
             ma_sound_set_volume(effect, sfxVolume);
     }
-    for (auto& soundPool : gameSounds)
+    for (std::size_t i = 0; i < gameSounds.size(); ++i)
     {
-        for (ma_sound* effect : soundPool)
+        for (ma_sound* effect : gameSounds[i])
         {
             if (effect)
-                ma_sound_set_volume(effect, sfxVolume);
+                ma_sound_set_volume(
+                    effect,
+                    gameSoundVolume(i, sfxVolume));
         }
     }
 }
