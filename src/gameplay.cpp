@@ -183,7 +183,7 @@ std::vector<AutoplayHit> GameplayManager::processAutoplay(
         const Judgment judgment =
             press(chart, input, targetTime - config.inputOffsetSeconds);
         if (judgment != Judgment::None)
-            hits.push_back({input, judgment});
+            hits.push_back({input, judgment, targetTime});
     }
     return hits;
 }
@@ -217,37 +217,7 @@ bool GameplayManager::holdActive(
     return false;
 }
 
-bool GameplayManager::ninetyDegreeSlideAt(
-    const Chart& chart,
-    double songTime
-) const
-{
-    std::map<int, std::vector<const LineNode*>> groups;
-    for (const auto& node : chart.lineNodes)
-        groups[node.lineGroupId].push_back(&node);
-
-    for (auto& [id, nodes] : groups)
-    {
-        (void)id;
-        std::sort(nodes.begin(), nodes.end(),
-                  [](const LineNode* a, const LineNode* b)
-                  { return a->indexInLine < b->indexInLine; });
-        for (std::size_t i = 0; i + 1 < nodes.size(); ++i)
-        {
-            const auto& from = *nodes[i];
-            const auto& to = *nodes[i + 1];
-            const bool sameTime =
-                std::abs(from.timeSeconds - to.timeSeconds) < 0.001;
-            if (sameTime && std::abs(to.x - from.x) > 0.001f &&
-                std::abs(songTime - from.timeSeconds) <=
-                    config.goodWindowSeconds)
-                return true;
-        }
-    }
-    return false;
-}
-
-std::vector<double> GameplayManager::ninetyDegreeSlideTimes(
+std::vector<ChartSlideEvent> GameplayManager::slideSoundEvents(
     const Chart& chart
 ) const
 {
@@ -255,24 +225,49 @@ std::vector<double> GameplayManager::ninetyDegreeSlideTimes(
     for (const auto& node : chart.lineNodes)
         groups[node.lineGroupId].push_back(&node);
 
-    std::vector<double> times;
+    std::vector<ChartSlideEvent> events;
     for (auto& [id, nodes] : groups)
     {
         (void)id;
         std::sort(nodes.begin(), nodes.end(),
                   [](const LineNode* a, const LineNode* b)
                   { return a->indexInLine < b->indexInLine; });
+        if (nodes.empty())
+            continue;
+
+        const GameplayInput initialInput =
+            nodes.front()->type == LINE_LEFT
+                ? GameplayInput::Left
+                : GameplayInput::Right;
+        events.push_back({
+            nodes.front()->timeSeconds,
+            initialInput,
+            false
+        });
+
         for (std::size_t i = 0; i + 1 < nodes.size(); ++i)
         {
             const auto& from = *nodes[i];
             const auto& to = *nodes[i + 1];
             if (std::abs(from.timeSeconds - to.timeSeconds) < 0.001 &&
                 std::abs(to.x - from.x) > 0.001f)
-                times.push_back(from.timeSeconds);
+            {
+                const GameplayInput input =
+                    from.type == LINE_LEFT
+                        ? GameplayInput::Left
+                        : GameplayInput::Right;
+                events.push_back({from.timeSeconds, input, true});
+            }
         }
     }
-    std::sort(times.begin(), times.end());
-    return times;
+    std::stable_sort(
+        events.begin(),
+        events.end(),
+        [](const ChartSlideEvent& left, const ChartSlideEvent& right)
+        {
+            return left.timeSeconds < right.timeSeconds;
+        });
+    return events;
 }
 
 const GameplayStats& GameplayManager::stats() const

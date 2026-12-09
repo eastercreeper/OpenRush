@@ -1,5 +1,7 @@
 #include <SDL3/SDL.h>
 
+#include <algorithm>
+#include <cmath>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -255,9 +257,9 @@ int main()
             true;
         bool results = false;
         bool autoplay = false;
-        const std::vector<double> autoplaySlideTimes =
-            gameplay.ninetyDegreeSlideTimes(chart);
-        std::vector<bool> autoplaySlidesPlayed(autoplaySlideTimes.size(), false);
+        const std::vector<ChartSlideEvent> chartSlideEvents =
+            gameplay.slideSoundEvents(chart);
+        std::vector<bool> chartSlideEventsPlayed(chartSlideEvents.size(), false);
         auto playInputSound = [&](GameplayInput input, Judgment judgment)
         {
             GameSoundEffect soundEffect = GameSoundEffect::Left;
@@ -285,9 +287,30 @@ int main()
             const Judgment judgment =
                 gameplay.press(chart, input, audio.getTimeSeconds());
             if (judgment == Judgment::None)
-                return;
+                return false;
             if (!audio.playGameSound(soundEffect))
                 audio.playHitSound(static_cast<int>(judgment));
+            return true;
+        };
+        auto handleManualInput = [&](GameplayInput input,
+                                     GameSoundEffect soundEffect)
+        {
+            const double inputTime = audio.getTimeSeconds();
+            const bool hitTap = registerGameplayInput(input, soundEffect);
+            for (std::size_t i = 0; i < chartSlideEvents.size(); ++i)
+            {
+                const ChartSlideEvent& slideEvent = chartSlideEvents[i];
+                if (chartSlideEventsPlayed[i] ||
+                    slideEvent.input != input ||
+                    std::abs(inputTime - slideEvent.timeSeconds) > 0.15)
+                    continue;
+
+                chartSlideEventsPlayed[i] = true;
+                if (slideEvent.rightAngle)
+                    audio.playGameSound(GameSoundEffect::Slide);
+                else if (!hitTap)
+                    audio.playGameSound(soundEffect);
+            }
         };
 
         while (running)
@@ -377,27 +400,21 @@ int main()
 
                     if (!results && event.key.key == SDLK_A)
                     {
-                        registerGameplayInput(
+                        handleManualInput(
                             GameplayInput::Left, GameSoundEffect::Left);
-                        if (gameplay.ninetyDegreeSlideAt(
-                                chart, audio.getTimeSeconds()))
-                            audio.playGameSound(GameSoundEffect::Slide);
                     }
                     else if (!results && event.key.key == SDLK_D)
                     {
-                        registerGameplayInput(
+                        handleManualInput(
                             GameplayInput::Right, GameSoundEffect::Right);
-                        if (gameplay.ninetyDegreeSlideAt(
-                                chart, audio.getTimeSeconds()))
-                            audio.playGameSound(GameSoundEffect::Slide);
                     }
                     else if (!results &&
                              (event.key.key == SDLK_DOWN ||
                               event.key.key == SDLK_S))
-                        registerGameplayInput(
+                        handleManualInput(
                             GameplayInput::Down, GameSoundEffect::Down);
                     else if (!results && event.key.key == SDLK_SPACE)
-                        registerGameplayInput(
+                        handleManualInput(
                             GameplayInput::Jump, GameSoundEffect::Jump);
 
                     if (results && event.key.key == SDLK_RETURN)
@@ -422,18 +439,42 @@ int main()
             {
                 if (autoplay)
                 {
-                    for (const AutoplayHit& hit :
-                         gameplay.processAutoplay(chart, songTime))
+                    const std::vector<AutoplayHit> autoplayHits =
+                        gameplay.processAutoplay(chart, songTime);
+                    for (const AutoplayHit& hit : autoplayHits)
                         playInputSound(hit.input, hit.judgment);
 
-                    for (std::size_t i = 0; i < autoplaySlideTimes.size(); ++i)
+                    for (std::size_t i = 0; i < chartSlideEvents.size(); ++i)
                     {
-                        if (!autoplaySlidesPlayed[i] &&
-                            autoplaySlideTimes[i] <= songTime)
+                        const ChartSlideEvent& slideEvent =
+                            chartSlideEvents[i];
+                        if (chartSlideEventsPlayed[i] ||
+                            slideEvent.timeSeconds > songTime)
+                            continue;
+
+                        chartSlideEventsPlayed[i] = true;
+                        if (songTime - slideEvent.timeSeconds > 0.15)
+                            continue;
+                        if (slideEvent.rightAngle)
+                            audio.playGameSound(GameSoundEffect::Slide);
+                        else
                         {
-                            autoplaySlidesPlayed[i] = true;
-                            if (songTime - autoplaySlideTimes[i] <= 0.15)
-                                audio.playGameSound(GameSoundEffect::Slide);
+                            const bool tapAlreadyPlayed = std::any_of(
+                                autoplayHits.begin(),
+                                autoplayHits.end(),
+                                [&](const AutoplayHit& hit)
+                                {
+                                    return hit.input == slideEvent.input &&
+                                           std::abs(hit.timeSeconds -
+                                                    slideEvent.timeSeconds) <
+                                               0.001;
+                                });
+                            if (tapAlreadyPlayed)
+                                continue;
+                            audio.playGameSound(
+                                slideEvent.input == GameplayInput::Left
+                                    ? GameSoundEffect::Left
+                                    : GameSoundEffect::Right);
                         }
                     }
                 }

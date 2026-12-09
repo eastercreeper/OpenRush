@@ -89,12 +89,12 @@ bool AudioPlayer::loadGameSounds(const std::string& directory)
         "left.wav", "right.wav", "jump.wav", "down.wav", "slide.wav",
         "left_slide.wav", "right_slide.wav"
     };
+    constexpr int voicesPerGameSound[] = {16, 16, 8, 8, 24, 1, 1};
     bool loadedAny = false;
-    constexpr int voicesPerGameSound = 3;
     for (std::size_t i = 0; i < gameSounds.size(); ++i)
     {
         const auto path = std::filesystem::path(directory) / names[i];
-        for (int voice = 0; voice < voicesPerGameSound; ++voice)
+        for (int voice = 0; voice < voicesPerGameSound[i]; ++voice)
         {
             auto* effect = new ma_sound;
             const ma_result result = ma_sound_init_from_file(
@@ -232,7 +232,23 @@ bool AudioPlayer::playGameSound(GameSoundEffect effect)
         return true;
     }
 
-    // Let active samples finish rather than chopping them off on dense charts.
+    std::size_t oldestVoice = 0;
+    float oldestCursor = -1.0f;
+    for (std::size_t voice = 0; voice < voices.size(); ++voice)
+    {
+        float cursor = 0.0f;
+        ma_sound_get_cursor_in_seconds(voices[voice], &cursor);
+        if (cursor > oldestCursor)
+        {
+            oldestCursor = cursor;
+            oldestVoice = voice;
+        }
+    }
+
+    ma_sound* soundEffect = voices[oldestVoice];
+    ma_sound_stop(soundEffect);
+    ma_sound_seek_to_pcm_frame(soundEffect, 0);
+    ma_sound_start(soundEffect);
     return true;
 }
 

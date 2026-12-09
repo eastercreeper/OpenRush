@@ -30,6 +30,14 @@ struct AutoplayHit
 {
     GameplayInput input;
     Judgment judgment;
+    double timeSeconds;
+};
+
+struct ChartSlideEvent
+{
+    double timeSeconds;
+    GameplayInput input;
+    bool rightAngle;
 };
 
 struct GameplayConfig
@@ -69,8 +77,7 @@ public:
     void updateMisses(Chart& chart, double songTime);
     std::vector<AutoplayHit> processAutoplay(Chart& chart, double songTime);
     bool holdActive(const Chart& chart, bool left, double songTime) const;
-    bool ninetyDegreeSlideAt(const Chart& chart, double songTime) const;
-    std::vector<double> ninetyDegreeSlideTimes(const Chart& chart) const;
+    std::vector<ChartSlideEvent> slideSoundEvents(const Chart& chart) const;
 
     const GameplayStats& stats() const;
     Judgment lastJudgment() const;
