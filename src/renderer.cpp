@@ -2024,7 +2024,7 @@ void Renderer::drawHud(
     };
 
     const float panelAlpha = results ? 0.92f : 0.72f;
-    quad(18, 18, results ? 460.0f : 270.0f, results ? 610.0f : 270.0f,
+    quad(18, 18, results ? 460.0f : 270.0f, results ? 610.0f : 310.0f,
          0.02f, 0.025f, 0.06f, panelAlpha);
 
     const auto number = [](int value) { return std::to_string(value); };
@@ -2056,6 +2056,7 @@ void Renderer::drawHud(
         text(autoplay ? "AUTO PLAY ON" : "AUTO PLAY OFF",
              35, 258, 3, autoplay ? 0.25f : 0.65f,
              autoplay ? 1.0f : 0.65f, autoplay ? 0.45f : 0.75f, 1);
+        text("SPACE JUMP", 35, 282, 3, 0.72f, 0.95f, 1.0f, 1);
         if (judgment != Judgment::None && judgmentAge < 0.9)
         {
             float r = 1, g = 1, b = 1;
