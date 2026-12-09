@@ -25,7 +25,8 @@ public:
         const GameplayStats& stats,
         Judgment judgment,
         double judgmentAge,
-        bool results
+        bool results,
+        bool autoplay
     );
 
     void endFrame();

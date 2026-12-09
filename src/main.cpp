@@ -254,6 +254,31 @@ int main()
         bool running =
             true;
         bool results = false;
+        bool autoplay = false;
+        const std::vector<double> autoplaySlideTimes =
+            gameplay.ninetyDegreeSlideTimes(chart);
+        std::vector<bool> autoplaySlidesPlayed(autoplaySlideTimes.size(), false);
+        auto playInputSound = [&](GameplayInput input, Judgment judgment)
+        {
+            GameSoundEffect soundEffect = GameSoundEffect::Left;
+            switch (input)
+            {
+                case GameplayInput::Left:
+                    soundEffect = GameSoundEffect::Left;
+                    break;
+                case GameplayInput::Right:
+                    soundEffect = GameSoundEffect::Right;
+                    break;
+                case GameplayInput::Down:
+                    soundEffect = GameSoundEffect::Down;
+                    break;
+                case GameplayInput::Jump:
+                    soundEffect = GameSoundEffect::Jump;
+                    break;
+            }
+            if (!audio.playGameSound(soundEffect))
+                audio.playHitSound(static_cast<int>(judgment));
+        };
         auto registerGameplayInput = [&](GameplayInput input,
                                          GameSoundEffect soundEffect)
         {
@@ -301,6 +326,13 @@ int main()
                     {
                         running =
                             false;
+                    }
+
+                    if (!results && event.key.key == SDLK_T)
+                    {
+                        autoplay = !autoplay;
+                        std::cout << "Autoplay "
+                                  << (autoplay ? "enabled\n" : "disabled\n");
                     }
 
 
@@ -378,16 +410,34 @@ int main()
 
             const bool* keyboard = SDL_GetKeyboardState(nullptr);
             const bool leftHeld =
-                keyboard[SDL_SCANCODE_A] &&
+                (keyboard[SDL_SCANCODE_A] || autoplay) &&
                 gameplay.holdActive(chart, true, songTime);
             const bool rightHeld =
-                keyboard[SDL_SCANCODE_D] &&
+                (keyboard[SDL_SCANCODE_D] || autoplay) &&
                 gameplay.holdActive(chart, false, songTime);
             audio.setGameSoundLooping(GameSoundEffect::LeftSlide, leftHeld);
             audio.setGameSoundLooping(GameSoundEffect::RightSlide, rightHeld);
 
             if (!results)
             {
+                if (autoplay)
+                {
+                    for (const AutoplayHit& hit :
+                         gameplay.processAutoplay(chart, songTime))
+                        playInputSound(hit.input, hit.judgment);
+
+                    for (std::size_t i = 0; i < autoplaySlideTimes.size(); ++i)
+                    {
+                        if (!autoplaySlidesPlayed[i] &&
+                            autoplaySlideTimes[i] <= songTime)
+                        {
+                            autoplaySlidesPlayed[i] = true;
+                            if (songTime - autoplaySlideTimes[i] <= 0.15)
+                                audio.playGameSound(GameSoundEffect::Slide);
+                        }
+                    }
+                }
+
                 const int missesBefore = gameplay.stats().misses;
                 gameplay.updateMisses(chart, songTime);
                 if (gameplay.stats().misses > missesBefore)
@@ -414,7 +464,8 @@ int main()
                 gameplay.stats(),
                 gameplay.lastJudgment(),
                 songTime - gameplay.lastJudgmentTime(),
-                results
+                results,
+                autoplay
             );
 
             renderer.endFrame();

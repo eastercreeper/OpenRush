@@ -144,6 +144,50 @@ void GameplayManager::updateMisses(Chart& chart, double songTime)
     }
 }
 
+std::vector<AutoplayHit> GameplayManager::processAutoplay(
+    Chart& chart,
+    double songTime
+)
+{
+    std::vector<std::pair<double, GameplayInput>> dueNotes;
+    for (const auto& note : chart.sphereNotes)
+    {
+        if (note.judged)
+            continue;
+        if (note.type == LEFT_NOTE)
+            dueNotes.emplace_back(note.timeSeconds, GameplayInput::Left);
+        else if (note.type == RIGHT_NOTE)
+            dueNotes.emplace_back(note.timeSeconds, GameplayInput::Right);
+    }
+    for (const auto& block : chart.roadBlocks)
+    {
+        if (block.judged || block.type != ROAD_BLOCK)
+            continue;
+        dueNotes.emplace_back(
+            block.timeSeconds,
+            block.y < 0.0f ? GameplayInput::Jump : GameplayInput::Down);
+    }
+    std::stable_sort(
+        dueNotes.begin(),
+        dueNotes.end(),
+        [](const auto& left, const auto& right)
+        {
+            return left.first < right.first;
+        });
+
+    std::vector<AutoplayHit> hits;
+    for (const auto& [targetTime, input] : dueNotes)
+    {
+        if (targetTime - config.inputOffsetSeconds > songTime)
+            break;
+        const Judgment judgment =
+            press(chart, input, targetTime - config.inputOffsetSeconds);
+        if (judgment != Judgment::None)
+            hits.push_back({input, judgment});
+    }
+    return hits;
+}
+
 bool GameplayManager::holdActive(
     const Chart& chart,
     bool left,
@@ -201,6 +245,34 @@ bool GameplayManager::ninetyDegreeSlideAt(
         }
     }
     return false;
+}
+
+std::vector<double> GameplayManager::ninetyDegreeSlideTimes(
+    const Chart& chart
+) const
+{
+    std::map<int, std::vector<const LineNode*>> groups;
+    for (const auto& node : chart.lineNodes)
+        groups[node.lineGroupId].push_back(&node);
+
+    std::vector<double> times;
+    for (auto& [id, nodes] : groups)
+    {
+        (void)id;
+        std::sort(nodes.begin(), nodes.end(),
+                  [](const LineNode* a, const LineNode* b)
+                  { return a->indexInLine < b->indexInLine; });
+        for (std::size_t i = 0; i + 1 < nodes.size(); ++i)
+        {
+            const auto& from = *nodes[i];
+            const auto& to = *nodes[i + 1];
+            if (std::abs(from.timeSeconds - to.timeSeconds) < 0.001 &&
+                std::abs(to.x - from.x) > 0.001f)
+                times.push_back(from.timeSeconds);
+        }
+    }
+    std::sort(times.begin(), times.end());
+    return times;
 }
 
 const GameplayStats& GameplayManager::stats() const

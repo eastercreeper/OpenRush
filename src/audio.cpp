@@ -214,17 +214,25 @@ void AudioPlayer::playHitSound(int judgment)
 bool AudioPlayer::playGameSound(GameSoundEffect effect)
 {
     const std::size_t index = static_cast<std::size_t>(effect);
-    if (index >= gameSounds.size() || gameSounds[index].size() < 2)
+    if (index >= gameSounds.size() || gameSounds[index].empty())
         return false;
 
-    constexpr std::size_t firstOneShotVoice = 1;
-    const std::size_t voice =
-        firstOneShotVoice +
-        (nextGameSound[index]++ % (gameSounds[index].size() - 1));
-    ma_sound* soundEffect = gameSounds[index][voice];
-    ma_sound_stop(soundEffect);
-    ma_sound_seek_to_pcm_frame(soundEffect, 0);
-    ma_sound_start(soundEffect);
+    auto& voices = gameSounds[index];
+    for (std::size_t attempt = 0; attempt < voices.size(); ++attempt)
+    {
+        const std::size_t voice =
+            (nextGameSound[index] + attempt) % voices.size();
+        ma_sound* soundEffect = voices[voice];
+        if (ma_sound_is_playing(soundEffect))
+            continue;
+
+        nextGameSound[index] = (voice + 1) % voices.size();
+        ma_sound_seek_to_pcm_frame(soundEffect, 0);
+        ma_sound_start(soundEffect);
+        return true;
+    }
+
+    // Let active samples finish rather than chopping them off on dense charts.
     return true;
 }
 

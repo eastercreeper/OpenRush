@@ -5,6 +5,8 @@
 #include <array>
 #include <cstddef>
 #include <string>
+#include <utility>
+#include <vector>
 
 enum class Judgment
 {
@@ -22,6 +24,12 @@ enum class GameplayInput
     Right,
     Down,
     Jump
+};
+
+struct AutoplayHit
+{
+    GameplayInput input;
+    Judgment judgment;
 };
 
 struct GameplayConfig
@@ -59,8 +67,10 @@ public:
     // jump according to its chart Y coordinate. Line nodes are holds/slides.
     Judgment press(Chart& chart, GameplayInput input, double songTime);
     void updateMisses(Chart& chart, double songTime);
+    std::vector<AutoplayHit> processAutoplay(Chart& chart, double songTime);
     bool holdActive(const Chart& chart, bool left, double songTime) const;
     bool ninetyDegreeSlideAt(const Chart& chart, double songTime) const;
+    std::vector<double> ninetyDegreeSlideTimes(const Chart& chart) const;
 
     const GameplayStats& stats() const;
     Judgment lastJudgment() const;

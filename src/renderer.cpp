@@ -1964,7 +1964,8 @@ void Renderer::drawHud(
     const GameplayStats& stats,
     Judgment judgment,
     double judgmentAge,
-    bool results
+    bool results,
+    bool autoplay
 )
 {
     glDisable(GL_DEPTH_TEST);
@@ -2033,6 +2034,9 @@ void Renderer::drawHud(
         text("GREAT " + number(stats.great), 35, 212, 3, 0.4f, 1, 0.45f, 1);
         text("GOOD " + number(stats.good), 35, 236, 3, 1, 0.8f, 0.25f, 1);
         text("MISS " + number(stats.misses), 145, 164, 3, 1, 0.25f, 0.3f, 1);
+        text(autoplay ? "AUTO PLAY ON" : "AUTO PLAY OFF",
+             35, 258, 3, autoplay ? 0.25f : 0.65f,
+             autoplay ? 1.0f : 0.65f, autoplay ? 0.45f : 0.75f, 1);
         if (judgment != Judgment::None && judgmentAge < 0.9)
         {
             float r = 1, g = 1, b = 1;
