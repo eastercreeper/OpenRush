@@ -173,7 +173,7 @@ bool GameplayManager::holdActive(
     return false;
 }
 
-bool GameplayManager::rightAngleSlideAt(
+bool GameplayManager::ninetyDegreeSlideAt(
     const Chart& chart,
     double songTime
 ) const
@@ -194,7 +194,7 @@ bool GameplayManager::rightAngleSlideAt(
             const auto& to = *nodes[i + 1];
             const bool sameTime =
                 std::abs(from.timeSeconds - to.timeSeconds) < 0.001;
-            if (sameTime && to.x > from.x &&
+            if (sameTime && std::abs(to.x - from.x) > 0.001f &&
                 std::abs(songTime - from.timeSeconds) <=
                     config.goodWindowSeconds)
                 return true;

@@ -60,7 +60,7 @@ public:
     Judgment press(Chart& chart, GameplayInput input, double songTime);
     void updateMisses(Chart& chart, double songTime);
     bool holdActive(const Chart& chart, bool left, double songTime) const;
-    bool rightAngleSlideAt(const Chart& chart, double songTime) const;
+    bool ninetyDegreeSlideAt(const Chart& chart, double songTime) const;
 
     const GameplayStats& stats() const;
     Judgment lastJudgment() const;

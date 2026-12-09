@@ -344,13 +344,18 @@ int main()
                     }
 
                     if (!results && event.key.key == SDLK_A)
+                    {
                         registerGameplayInput(
                             GameplayInput::Left, GameSoundEffect::Left);
+                        if (gameplay.ninetyDegreeSlideAt(
+                                chart, audio.getTimeSeconds()))
+                            audio.playGameSound(GameSoundEffect::Slide);
+                    }
                     else if (!results && event.key.key == SDLK_D)
                     {
                         registerGameplayInput(
                             GameplayInput::Right, GameSoundEffect::Right);
-                        if (gameplay.rightAngleSlideAt(
+                        if (gameplay.ninetyDegreeSlideAt(
                                 chart, audio.getTimeSeconds()))
                             audio.playGameSound(GameSoundEffect::Slide);
                     }
